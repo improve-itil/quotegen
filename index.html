@@ -264,9 +264,9 @@ function field(title,k,v,options=''){let [type='text',place='',extra='']=options
 const f=(title,k,o)=>field(title,k,q[k],o), num=(t,k,v,max=100,min=0)=>field(t,k,v,'number||min="'+min+'" max="'+max+'" step="0.01" inputmode="decimal"');
 function action(i,a,title,idx,cls=''){return '<button type="button" class="icon '+cls+'" data-a="'+a+'" data-index="'+idx+'" aria-label="'+title+'" title="'+title+'">'+icon(i)+'</button>'}
 function oldBasic(){return '<h2 class="section">'+icon('user')+'פרטי הלקוח</h2><div class="grid">'+f('שם הלקוח או החברה*','client','text|שם הלקוח')+f('איש קשר','contact','text|שם מלא')+f('דוא״ל','email','email|name@example.com')+f('טלפון','phone','tel|050-0000000')+'</div><details '+(q.companyId||q.address?'open':'')+'><summary>פרטים נוספים ללקוח</summary><div class="grid">'+f('ח.פ. / עוסק מורשה','companyId')+f('כתובת','address')+'</div></details><hr><h2 class="section">'+icon('doc')+'פרטי ההצעה</h2><div class="grid"><div class="full">'+f('נושא ההצעה','subject','text|למשל, פיתוח לומדה לעובדים חדשים')+'</div><div class="full grid three dates">'+f('מספר הצעה*','number','text||dir="ltr"')+f('תאריך הפקה*','issued','date')+f('בתוקף עד','until','date')+'</div><div class="full">'+f('תיאור הפרויקט','intro','area|כאן אפשר להוסיף רקע קצר או תיאור של השירות')+'</div></div>'}
-function oldItems(){return '<h2>'+icon('list')+'רכיבי ההצעה</h2><p class="muted note">המחירים בש״ח, לפני מע״מ.</p>'+q.items.map((it,i)=>{
+function oldItems(){return '<div class="row spread"><h2>'+icon('list')+'רכיבי ההצעה</h2>'+(q.items.length?'<button type="button" class="outline danger" data-a="clearItems">'+icon('trash')+'מחיקת כל הרכיבים</button>':'')+'</div><p class="muted note">המחירים בש״ח, לפני מע״מ.</p>'+q.items.map((it,i)=>{
  let k='items.'+i+'.';
- return '<div class="item"><div class="row spread itemtitle"><strong>רכיב '+(i+1)+'</strong><div class="row">'+action('copy','copy','שכפול רכיב',i)+(q.items.length>1?action('trash','itemDel','הסרת רכיב',i,'danger'):'')+'</div></div><div class="grid"><div class="full">'+field('שם הרכיב*',k+'name',it.name,'text|שם השירות או המוצר')+'</div><div class="grid three full">'+num('כמות*',k+'qty',it.qty,100000,.01)+num('מחיר ליחידה*',k+'price',it.price,100000000)+'<div class="amount"><small>סה״כ</small><b dir="ltr" style="text-align:right" id="amt'+i+'"></b></div></div></div><details '+(it.desc?'open':'')+'><summary>תיאור הרכיב</summary>'+field('פירוט',k+'desc',it.desc,'area')+'</details></div>'}).join('')+'<button class="dash" data-a="add">'+icon('plus')+'הוספת רכיב</button><hr><div class="grid">'+num('הנחה (%)','discount',q.discount)+num('מע״מ (%)','vat',q.vat)+'</div><div id="summary" class="summary"></div>'}
+ return '<div class="item"><div class="row spread itemtitle"><strong>רכיב '+(i+1)+'</strong><div class="row">'+action('copy','copy','שכפול רכיב',i)+action('trash','itemDel','הסרת רכיב',i,'danger')+'</div></div><div class="grid"><div class="full">'+field('שם הרכיב*',k+'name',it.name,'text|שם השירות או המוצר')+'</div><div class="grid three full">'+num('כמות*',k+'qty',it.qty,100000,.01)+num('מחיר ליחידה*',k+'price',it.price,100000000)+'<div class="amount"><small>סה״כ</small><b dir="ltr" style="text-align:right" id="amt'+i+'"></b></div></div></div><details '+(it.desc?'open':'')+'><summary>תיאור הרכיב</summary>'+field('פירוט',k+'desc',it.desc,'area')+'</details></div>'}).join('')+(q.items.length?'':'<p class="muted note">אין רכיבים בהצעה. ניתן להוסיף רכיב חדש.</p>')+'<button class="dash" data-a="add">'+icon('plus')+'הוספת רכיב</button><hr><div class="grid">'+num('הנחה (%)','discount',q.discount)+num('מע״מ (%)','vat',q.vat)+'</div><div id="summary" class="summary"></div>'}
 const maxMilestones=500;
 function equalShares(count,previous){
  if(!count)return [];
@@ -350,6 +350,7 @@ $('#form').onclick=e=>{
  if(a==='add'){focus='items.'+q.items.length+'.name';q.items.push({name:'',desc:'',qty:1,price:''})}
  if(a==='copy'){focus='items.'+(i+1)+'.name';q.items.splice(i+1,0,{...q.items[i]})}
  if(a==='itemDel')q.items.splice(i,1);
+ if(a==='clearItems'){if(!confirm('למחוק את כל רכיבי ההצעה?'))return;q.items=[];}
  if(a==='msEqual')q.milestones=equalShares(q.milestones.length,q.milestones);
  if(a==='msDel')q.milestones.splice(i,1);
  if(a==='msAdd'){focus='milestones.'+q.milestones.length+'.name';q.milestones.push({name:'',pct:Math.max(0,10000-calc().pct)/100||''})}
@@ -803,7 +804,7 @@ function cleanDoc(doc){
  }
  if(business.logo&&!/^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(business.logo))throw Error();
  for(let k of Object.keys(base))if(typeof base[k]==='string'&&k!=='id'){if(!['number','string'].includes(typeof doc[k]))throw Error();base[k]=String(doc[k])}
- if(!doc.items.length||doc.items.length>500||doc.milestones.length>maxMilestones)throw Error();
+ if(!Array.isArray(doc.items)||doc.items.length>500||doc.milestones.length>maxMilestones)throw Error();
  return {...base,business,vat:String(doc.vat??18),discount:String(doc.discount??0),items:doc.items.map(i=>clean(i,{name:'',desc:'',qty:1,price:0})),milestones:doc.milestones.map(m=>clean(m,{name:'',pct:0}))}
 }
 $('#import').onchange=async e=>{
